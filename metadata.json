@@ -1,0 +1,6 @@
+{
+  "name": "Electronic City Thai Massage Spa",
+  "description": "Luxury 24-hour Thai massage, Swedish massage, aromatherapy, deep tissue, and foot reflexology spa in Electronic City Phase 1, Bengaluru.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
