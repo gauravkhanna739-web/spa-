@@ -3,7 +3,6 @@ import { MotionConfig, motion } from 'motion/react';
 import {
   ArrowRight,
   Clock,
-  Edit3,
   Expand,
   MapPin,
   Menu,
@@ -13,18 +12,16 @@ import {
   X,
 } from 'lucide-react';
 import {
-  loadSpaContent,
-  resetSpaContent,
-  saveSpaContent,
+  DEFAULT_SPA_CONTENT,
   SPA_IMAGES,
   type ServiceCategory,
-  type SpaContentState,
 } from './data/spaContent';
+import { ALL_GUEST_REVIEWS } from './data/reviewsData';
 import { ResilientImage } from './components/ResilientImage';
 import { RitualArtwork } from './components/RitualArtwork';
 import { GalleryLightbox } from './components/GalleryLightbox';
 import { BookingSection } from './components/BookingSection';
-import { ContentEditorModal } from './components/ContentEditorModal';
+import { AllReviewsModal } from './components/AllReviewsModal';
 
 type CategoryFilter = 'All Treatments' | ServiceCategory;
 
@@ -36,13 +33,19 @@ const FILTER_TABS: CategoryFilter[] = [
 ];
 
 export default function App() {
-  const [content, setContent] = useState<SpaContentState>(() => loadSpaContent());
+  const content = DEFAULT_SPA_CONTENT;
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>('All Treatments');
   const [selectedServiceName, setSelectedServiceName] = useState<string>(
-    () => loadSpaContent().services[0]?.name ?? 'Thai Massage'
+    () => content.services[0]?.name ?? 'Thai Massage'
+  );
+  const [selectedLocationName, setSelectedLocationName] = useState<string>(
+    () => content.locations[0]?.name ?? 'Electronic City'
+  );
+  const [activeLocationId, setActiveLocationId] = useState<string>(
+    () => content.locations[0]?.id ?? 'electronic-city'
   );
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [editorOpen, setEditorOpen] = useState(false);
+  const [allReviewsOpen, setAllReviewsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
 
@@ -57,6 +60,13 @@ export default function App() {
     return content.services.filter((s) => s.category === activeFilter);
   }, [content.services, activeFilter]);
 
+  const activeLocation = useMemo(
+    () =>
+      content.locations.find((loc) => loc.id === activeLocationId) ??
+      content.locations[0],
+    [content.locations, activeLocationId]
+  );
+
   const handleBookService = (serviceName: string) => {
     setSelectedServiceName(serviceName);
     const el = document.getElementById('booking');
@@ -65,21 +75,15 @@ export default function App() {
     }
   };
 
-  const handleSaveContent = (updated: SpaContentState) => {
-    setContent(updated);
-    saveSpaContent(updated);
-    if (
-      updated.services.length > 0 &&
-      !updated.services.some((s) => s.name === selectedServiceName)
-    ) {
-      setSelectedServiceName(updated.services[0].name);
+  const handleBookFromLocation = (locationName: string, defaultRitual?: string) => {
+    setSelectedLocationName(locationName);
+    if (defaultRitual) {
+      setSelectedServiceName(defaultRitual);
     }
-  };
-
-  const handleResetContent = () => {
-    const fresh = resetSpaContent();
-    setContent(fresh);
-    setSelectedServiceName(fresh.services[0]?.name ?? 'Thai Massage');
+    const el = document.getElementById('booking');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
   const floatingWhatsAppUrl = `https://wa.me/${content.business.whatsappDigits}?text=${encodeURIComponent(
@@ -148,10 +152,10 @@ export default function App() {
                 Reviews
               </a>
               <a
-                href="#location"
+                href="#service-locations"
                 className="hover:text-[#E2C585] transition-colors whitespace-nowrap shrink-0"
               >
-                Location
+                Locations
               </a>
             </nav>
 
@@ -191,6 +195,7 @@ export default function App() {
                 { href: '#services', label: 'Our Services' },
                 { href: '#gallery', label: 'Gallery' },
                 { href: '#reviews', label: 'Guest Reviews' },
+                { href: '#service-locations', label: 'Bengaluru Locations' },
                 { href: '#location', label: 'Map & Contact' },
               ].map((item) => (
                 <a
@@ -395,7 +400,7 @@ export default function App() {
             className="bg-[#0B0A08] text-[#F7F2E8] py-20 md:py-28 border-t border-[#C9A45C]/15"
           >
             <div className="max-w-7xl mx-auto px-6 lg:px-10">
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+              <div className="mb-10">
                 <div className="max-w-2xl">
                   <p className="text-xs tracking-[0.22em] text-[#C9A45C] font-medium mb-3">
                     Curated Wellness Menu
@@ -406,17 +411,6 @@ export default function App() {
                   <p className="text-[#A99E8D] text-base mt-4 leading-relaxed">
                     Each treatment begins with a brief consultation and warm herbal welcome, tailored precisely to your preferred pressure and focus areas.
                   </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setEditorOpen(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2 border border-[#C9A45C]/30 text-xs font-medium text-[#E2C585] hover:bg-[#C9A45C]/10 transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    Edit Services &amp; Content
-                  </button>
                 </div>
               </div>
 
@@ -692,15 +686,181 @@ export default function App() {
                   </article>
                 ))}
               </div>
+
+              {/* Separate Button to Open All 108+ Written Guest Reviews */}
+              <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 border-t border-[#1A1713]/15">
+                <p className="text-sm text-[#4A4236]">
+                  Explore verified experiences across all seven therapies and five Bengaluru service areas.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setAllReviewsOpen(true)}
+                  className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 bg-[#0B0A08] text-[#E2C585] border border-[#9E7B3B]/40 text-sm font-semibold tracking-wide hover:bg-[#1C1812] hover:text-[#F7F2E8] transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
+                >
+                  <span>Read All {ALL_GUEST_REVIEWS.length}+ Guest Reviews</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </button>
+              </div>
             </div>
           </section>
 
-          {/* 6. CONTACT, BOOKING & GOOGLE MAPS */}
+          {/* 6. BENGALURU SERVICE LOCATIONS (WARM CHARCOAL CANVAS) */}
+          <section
+            id="service-locations"
+            className="bg-[#15120E] text-[#F7F2E8] py-20 md:py-28 border-t border-[#C9A45C]/15"
+          >
+            <div className="max-w-7xl mx-auto px-6 lg:px-10">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+                <div className="max-w-2xl">
+                  <p className="text-xs tracking-[0.22em] text-[#C9A45C] font-medium mb-3">
+                    Bengaluru Service Coverage
+                  </p>
+                  <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl text-[#F7F2E8] leading-[1.12] text-balance">
+                    Serving Electronic City, Majestic, Koramangala, Marathahalli &amp; Brookefield
+                  </h2>
+                </div>
+                <p className="text-sm text-[#A99E8D] max-w-md leading-relaxed">
+                  Whether you are visiting our Electronic City Phase 1 sanctuary or reserving a 24-hour session from across Bengaluru, select your neighborhood below for tailored scheduling.
+                </p>
+              </div>
+
+              {/* Interactive Neighborhood Selector */}
+              <div
+                role="tablist"
+                aria-label="Bengaluru Service Locations"
+                className="flex flex-wrap items-center gap-2 border-b border-[#C9A45C]/15 pb-6 mb-10"
+              >
+                {content.locations.map((loc) => (
+                  <button
+                    key={loc.id}
+                    role="tab"
+                    type="button"
+                    aria-selected={activeLocation.id === loc.id}
+                    onClick={() => setActiveLocationId(loc.id)}
+                    className={`px-5 py-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      activeLocation.id === loc.id
+                        ? 'bg-[#C9A45C] text-[#0B0A08]'
+                        : 'bg-[#0B0A08] text-[#E7DCCB] border border-[#C9A45C]/25 hover:border-[#C9A45C]/60'
+                    }`}
+                  >
+                    {loc.name}
+                  </button>
+                ))}
+              </div>
+
+              {/* Active Location Spotlight */}
+              <div className="bg-[#0B0A08] border border-[#C9A45C]/25 p-6 sm:p-10 mb-8">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                  <div className="lg:col-span-8 space-y-4">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#C9A45C]">
+                      <span className="tabular-nums font-semibold">
+                        {activeLocation.number}. {activeLocation.zone}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums font-medium text-[#E2C585]">
+                        PIN {activeLocation.pinCode}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-[#E7DCCB]">{activeLocation.availability}</span>
+                    </div>
+
+                    <h3 className="font-display text-3xl sm:text-4xl text-[#F7F2E8]">
+                      Thai &amp; Holistic Spa Services — {activeLocation.name} ({activeLocation.pinCode})
+                    </h3>
+
+                    <p className="text-base text-[#A99E8D] leading-relaxed max-w-2xl">
+                      {activeLocation.description}
+                    </p>
+
+                    <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#E7DCCB]/85">
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-[#C9A45C] shrink-0" />
+                        {activeLocation.landmarks}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-[#C9A45C] pt-1">
+                      Popular in {activeLocation.name}:{' '}
+                      <span className="text-[#E7DCCB]">
+                        {activeLocation.popularRituals.join('  ·  ')}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleBookFromLocation(
+                          activeLocation.name,
+                          activeLocation.popularRituals[0]
+                        )
+                      }
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#C9A45C] text-[#0B0A08] text-sm font-semibold hover:bg-[#E2C585] transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      Book from {activeLocation.name}
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </button>
+                    <a
+                      href={content.business.phoneHref}
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3.5 border border-[#C9A45C]/40 text-[#E2C585] text-sm font-medium hover:bg-[#C9A45C]/10 transition-colors whitespace-nowrap tabular-nums"
+                    >
+                      <Phone className="w-4 h-4 shrink-0" />
+                      Call {content.business.phoneDisplay}
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* All 5 Bengaluru Localities Overview Strip */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                {content.locations.map((loc) => {
+                  const isSelected = loc.id === activeLocation.id;
+                  return (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveLocationId(loc.id);
+                        handleBookFromLocation(loc.name, loc.popularRituals[0]);
+                      }}
+                      className={`text-left p-5 border transition-colors flex flex-col justify-between cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#1C1812] border-[#C9A45C]'
+                          : 'bg-[#0B0A08] border-[#C9A45C]/20 hover:border-[#C9A45C]/55'
+                      }`}
+                    >
+                      <div>
+                        <p className="text-xs text-[#C9A45C] tabular-nums">
+                          {loc.number}. PIN {loc.pinCode}
+                        </p>
+                        <h4 className="font-display text-2xl text-[#F7F2E8] mt-1">
+                          {loc.name}
+                        </h4>
+                        <p className="text-xs text-[#A99E8D] mt-2 leading-relaxed">
+                          {loc.landmarks}
+                        </p>
+                      </div>
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#E2C585]">
+                        Reserve now
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* 7. CONTACT, BOOKING & GOOGLE MAPS */}
           <BookingSection
             business={content.business}
             services={content.services}
+            locations={content.locations}
             selectedServiceName={selectedServiceName}
             onSelectServiceName={setSelectedServiceName}
+            selectedLocationName={selectedLocationName}
+            onSelectLocationName={setSelectedLocationName}
           />
         </main>
 
@@ -759,18 +919,14 @@ export default function App() {
                     </a>
                   </li>
                   <li>
-                    <a href="#booking" className="hover:text-[#E2C585] transition-colors">
-                      Book Appointment
+                    <a href="#service-locations" className="hover:text-[#E2C585] transition-colors">
+                      Bengaluru Locations
                     </a>
                   </li>
                   <li>
-                    <button
-                      type="button"
-                      onClick={() => setEditorOpen(true)}
-                      className="text-left text-[#C9A45C] hover:text-[#E2C585] transition-colors cursor-pointer"
-                    >
-                      Customize Spa Content
-                    </button>
+                    <a href="#booking" className="hover:text-[#E2C585] transition-colors">
+                      Book Appointment
+                    </a>
                   </li>
                 </ul>
               </div>
@@ -780,7 +936,9 @@ export default function App() {
               <p>
                 © {new Date().getFullYear()} {content.business.name}. All rights reserved.
               </p>
-              <p>Celebrity Paradise Layout · Electronic City Phase 1, Bengaluru</p>
+              <p className="tabular-nums">
+                Electronic City (560100) · Majestic (560009) · Koramangala (560034) · Marathahalli (560037) · Brookefield (560037)
+              </p>
             </div>
           </div>
         </footer>
@@ -805,14 +963,19 @@ export default function App() {
           onSelectIndex={setLightboxIndex}
         />
 
-        {/* Live Editable Content & Services Drawer */}
-        <ContentEditorModal
-          key={editorOpen ? 'open' : 'closed'}
-          isOpen={editorOpen}
-          content={content}
-          onClose={() => setEditorOpen(false)}
-          onSave={handleSaveContent}
-          onReset={handleResetContent}
+        {/* 108+ Written Guest Reviews Modal */}
+        <AllReviewsModal
+          isOpen={allReviewsOpen}
+          onClose={() => setAllReviewsOpen(false)}
+          onBookFromReview={(serviceName, areaName) => {
+            setAllReviewsOpen(false);
+            setSelectedServiceName(serviceName);
+            setSelectedLocationName(areaName);
+            const el = document.getElementById('booking');
+            if (el) {
+              el.scrollIntoView({ behavior: 'smooth' });
+            }
+          }}
         />
       </div>
     </MotionConfig>

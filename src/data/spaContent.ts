@@ -52,11 +52,24 @@ export interface BusinessProfile {
   googleReviewCount: string;
 }
 
+export interface ServiceLocation {
+  id: string;
+  number: string;
+  name: string;
+  pinCode: string;
+  zone: string;
+  landmarks: string;
+  availability: string;
+  description: string;
+  popularRituals: string[];
+}
+
 export interface SpaContentState {
   business: BusinessProfile;
   services: SpaService[];
   gallery: GalleryItem[];
   reviews: GuestReview[];
+  locations: ServiceLocation[];
 }
 
 export const SPA_IMAGES = {
@@ -268,48 +281,66 @@ export const DEFAULT_SPA_CONTENT: SpaContentState = {
         'Open 24 hours is a lifesaver after red-eye flights into Bengaluru. Authentic Thai stretching technique—zero rush, genuine hospitality, and deeply rejuvenating.',
     },
   ],
+  locations: [
+    {
+      id: 'electronic-city',
+      number: '01',
+      name: 'Electronic City',
+      pinCode: '560100',
+      zone: 'Flagship Sanctuary · Phase 1 & 2',
+      landmarks: 'Celebrity Paradise Layout, Doddathoguru, Infosys & Wipro Gate',
+      availability: '24 Hours · Walk-In & Private Suites',
+      description:
+        'Our flagship luxury spa in Doddathoguru, Electronic City Phase 1—featuring candlelit teakwood suites, hammered brass foot reflexology lounges, and immediate round-the-clock reservations.',
+      popularRituals: ['Thai Massage', 'Deep Tissue', 'Foot Reflexology'],
+    },
+    {
+      id: 'majestic',
+      number: '02',
+      name: 'Majestic',
+      pinCode: '560009',
+      zone: 'Central Bengaluru · Transit Hub',
+      landmarks: 'Kempegowda Bus Station, KSR Bengaluru Railway & MG Road Corridor',
+      availability: '24 Hours · Priority Express Booking',
+      description:
+        'Tailored restorative Thai stretching, foot reflexology, and hot oil full-body sessions for intercity business travelers and rail passengers arriving in central Majestic day or night.',
+      popularRituals: ['Full Body Massage', 'Foot Reflexology', 'Head & Shoulder Massage'],
+    },
+    {
+      id: 'koramangala',
+      number: '03',
+      name: 'Koramangala',
+      pinCode: '560034',
+      zone: 'South-East Bengaluru · 1st–8th Block',
+      landmarks: '80 Feet Road, Sony World Junction, Forum Mall & HSR Ring',
+      availability: '24 Hours · Sanctuary & Priority Concierge',
+      description:
+        'Seamless 20-minute elevated expressway connectivity to our suites plus curated late-evening aromatherapy and Swedish relaxation appointments for Koramangala residents and founders.',
+      popularRituals: ['Aromatherapy', 'Swedish Massage', 'Thai Massage'],
+    },
+    {
+      id: 'marathahalli',
+      number: '04',
+      name: 'Marathahalli',
+      pinCode: '560037',
+      zone: 'Outer Ring Road · Tech Corridor',
+      landmarks: 'Outer Ring Road, Spice Garden, Cessna & Ecospace Tech Parks',
+      availability: '24 Hours · Post-Shift Recovery',
+      description:
+        'Dedicated deep tissue, cervical neck, and shoulder myofascial release engineered for Outer Ring Road tech teams commuting from Marathahalli and Bellandur.',
+      popularRituals: ['Deep Tissue', 'Head & Shoulder Massage', 'Thai Massage'],
+    },
+    {
+      id: 'brookefield',
+      number: '05',
+      name: 'Brookefield',
+      pinCode: '560037',
+      zone: 'Whitefield & ITPL Belt · Brookfield',
+      landmarks: 'AECS Layout, Kundalahalli Gate, ITPL Main Road & Brookfield Mall',
+      availability: '24 Hours · Executive Spa Reservations',
+      description:
+        'Five-star Thai healing arts, warm botanical aromatherapy, and full-body stone rituals available round the clock for corporate guests and families across Brookefield and Whitefield.',
+      popularRituals: ['Aromatherapy', 'Full Body Massage', 'Deep Tissue'],
+    },
+  ],
 };
-
-const STORAGE_KEY = 'ec_thai_spa_content_v1';
-
-export function loadSpaContent(): SpaContentState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_SPA_CONTENT;
-    const parsed = JSON.parse(raw) as Partial<SpaContentState>;
-    return {
-      business: { ...DEFAULT_SPA_CONTENT.business, ...(parsed.business ?? {}) },
-      services:
-        Array.isArray(parsed.services) && parsed.services.length > 0
-          ? parsed.services
-          : DEFAULT_SPA_CONTENT.services,
-      gallery:
-        Array.isArray(parsed.gallery) && parsed.gallery.length > 0
-          ? parsed.gallery
-          : DEFAULT_SPA_CONTENT.gallery,
-      reviews:
-        Array.isArray(parsed.reviews) && parsed.reviews.length > 0
-          ? parsed.reviews
-          : DEFAULT_SPA_CONTENT.reviews,
-    };
-  } catch {
-    return DEFAULT_SPA_CONTENT;
-  }
-}
-
-export function saveSpaContent(content: SpaContentState): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(content));
-  } catch {
-    // Ignore storage quota issues gracefully
-  }
-}
-
-export function resetSpaContent(): SpaContentState {
-  try {
-    window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Ignore
-  }
-  return DEFAULT_SPA_CONTENT;
-}

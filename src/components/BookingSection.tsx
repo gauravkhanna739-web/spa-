@@ -9,14 +9,17 @@ import {
   Phone,
   AlertCircle,
 } from 'lucide-react';
-import type { BusinessProfile, SpaService } from '../data/spaContent';
+import type { BusinessProfile, ServiceLocation, SpaService } from '../data/spaContent';
 import { SpaMap } from './SpaMap';
 
 interface BookingSectionProps {
   business: BusinessProfile;
   services: SpaService[];
+  locations: ServiceLocation[];
   selectedServiceName: string;
   onSelectServiceName: (name: string) => void;
+  selectedLocationName: string;
+  onSelectLocationName: (name: string) => void;
 }
 
 interface BookingFormErrors {
@@ -39,8 +42,11 @@ function getTodayIso(): string {
 export function BookingSection({
   business,
   services,
+  locations,
   selectedServiceName,
   onSelectServiceName,
+  selectedLocationName,
+  onSelectLocationName,
 }: BookingSectionProps) {
   const todayIso = useMemo(() => getTodayIso(), []);
   const [name, setName] = useState('');
@@ -54,6 +60,7 @@ export function BookingSection({
     name: string;
     phone: string;
     service: string;
+    locationArea: string;
     date: string;
     time: string;
     pressure: string;
@@ -71,6 +78,7 @@ export function BookingSection({
     guestName: string;
     guestPhone: string;
     serviceName: string;
+    locationArea: string;
     preferredDate: string;
     preferredTime: string;
     pressurePref: string;
@@ -82,6 +90,7 @@ export function BookingSection({
       `• Guest Name: ${details.guestName}`,
       `• Phone: ${details.guestPhone}`,
       `• Treatment: ${details.serviceName}`,
+      `• Bengaluru Area: ${details.locationArea}`,
       `• Preferred Date: ${details.preferredDate}`,
       `• Preferred Time: ${details.preferredTime}`,
       `• Pressure Preference: ${details.pressurePref}`,
@@ -116,14 +125,24 @@ export function BookingSection({
     return Object.keys(nextErrors).length === 0;
   };
 
+  const selectedLocationObj = useMemo(
+    () => locations.find((l) => l.name === selectedLocationName),
+    [locations, selectedLocationName]
+  );
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
+
+    const areaWithPin = selectedLocationObj
+      ? `${selectedLocationObj.name} (PIN ${selectedLocationObj.pinCode})`
+      : selectedLocationName;
 
     const whatsappUrl = buildWhatsAppUrl({
       guestName: name.trim(),
       guestPhone: phone.trim(),
       serviceName: selectedServiceName,
+      locationArea: areaWithPin,
       preferredDate: date,
       preferredTime: time,
       pressurePref: pressure,
@@ -134,6 +153,7 @@ export function BookingSection({
       name: name.trim(),
       phone: phone.trim(),
       service: selectedServiceName,
+      locationArea: areaWithPin,
       date,
       time,
       pressure,
@@ -192,6 +212,12 @@ export function BookingSection({
                       <dt className="text-[#A99E8D]">Treatment</dt>
                       <dd className="text-[#F7F2E8] font-medium text-right">
                         {confirmedBooking.service}
+                      </dd>
+                    </div>
+                    <div className="py-3 flex justify-between gap-4">
+                      <dt className="text-[#A99E8D]">Bengaluru Location</dt>
+                      <dd className="text-[#F7F2E8] font-medium text-right">
+                        {confirmedBooking.locationArea}
                       </dd>
                     </div>
                     <div className="py-3 flex justify-between gap-4">
@@ -299,31 +325,54 @@ export function BookingSection({
                   </div>
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="booking-service"
-                    className="block text-xs font-medium text-[#E7DCCB] mb-1.5"
-                  >
-                    Select Ritual / Service
-                  </label>
-                  <select
-                    id="booking-service"
-                    value={selectedServiceName}
-                    onChange={(e) => onSelectServiceName(e.target.value)}
-                    className="w-full bg-[#0B0A08] border border-[#C9A45C]/25 px-3.5 py-2.5 text-sm text-[#F7F2E8] focus:outline-none focus:border-[#C9A45C] transition-colors"
-                  >
-                    {services.map((svc) => (
-                      <option key={svc.id} value={svc.name}>
-                        {svc.name} ({svc.duration} · {svc.priceInr})
-                      </option>
-                    ))}
-                  </select>
-                  {errors.service && (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#E29578]">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                      <span>{errors.service}</span>
-                    </p>
-                  )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="booking-service"
+                      className="block text-xs font-medium text-[#E7DCCB] mb-1.5"
+                    >
+                      Select Ritual / Service
+                    </label>
+                    <select
+                      id="booking-service"
+                      value={selectedServiceName}
+                      onChange={(e) => onSelectServiceName(e.target.value)}
+                      className="w-full bg-[#0B0A08] border border-[#C9A45C]/25 px-3.5 py-2.5 text-sm text-[#F7F2E8] focus:outline-none focus:border-[#C9A45C] transition-colors"
+                    >
+                      {services.map((svc) => (
+                        <option key={svc.id} value={svc.name}>
+                          {svc.name} ({svc.duration} · {svc.priceInr})
+                        </option>
+                      ))}
+                    </select>
+                    {errors.service && (
+                      <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#E29578]">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{errors.service}</span>
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="booking-location"
+                      className="block text-xs font-medium text-[#E7DCCB] mb-1.5"
+                    >
+                      Your Bengaluru Locality
+                    </label>
+                    <select
+                      id="booking-location"
+                      value={selectedLocationName}
+                      onChange={(e) => onSelectLocationName(e.target.value)}
+                      className="w-full bg-[#0B0A08] border border-[#C9A45C]/25 px-3.5 py-2.5 text-sm text-[#F7F2E8] focus:outline-none focus:border-[#C9A45C] transition-colors"
+                    >
+                      {locations.map((loc) => (
+                        <option key={loc.id} value={loc.name}>
+                          {loc.name} — PIN {loc.pinCode}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
